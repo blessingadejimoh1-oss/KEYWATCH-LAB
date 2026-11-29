@@ -1,0 +1,12 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KEYWATCH LAB — Operator</title><link rel="stylesheet" href="/static/style.css"></head>
+<body><header><div class="brand">◈ KEYWATCH LAB</div><span class="pill">REMOTE SUPPORT LAB</span></header>
+<main><section class="hero"><div><p class="eyebrow">OPERATOR CONSOLE</p><h1>Authorized device sessions</h1><p class="muted">Create invitations, review consent, share screens and manage participant-approved support sessions.</p></div></section>
+<section class="panel"><div class="row"><h2>Operator access</h2><span id="authState" class="muted">Not authenticated</span></div>
+<div class="row"><input id="adminKey" type="password" placeholder="Operator ADMIN_KEY"><button id="loginBtn">Unlock dashboard</button></div></section>
+<section id="workspace" class="hidden">
+<section class="panel"><h2>Create invitation</h2><div class="row"><input id="label" placeholder="Participant / device label" value="Participant device"><button id="createBtn">Generate invitation</button></div><div id="inviteResult"></div></section>
+<section class="panel"><div class="row"><h2>Sessions</h2><button class="secondary" id="refreshBtn">Refresh</button></div><div id="sessions" class="session-list"></div></section>
+<section class="panel"><h2>Live screen share</h2><p class="muted" id="activeSession">Select a consented session to connect.</p><video id="remoteVideo" autoplay playsinline controls></video><div class="row"><button id="connectBtn">Connect to approved screen</button><button class="secondary" id="disconnectBtn">Disconnect viewer</button></div></section>
+<section class="panel"><h2>Session records</h2><div id="records" class="muted">Choose a session to view audit records and participant-submitted exports.</div></section>
+</section></main><script src="/static/operator.js"></script></body></html>

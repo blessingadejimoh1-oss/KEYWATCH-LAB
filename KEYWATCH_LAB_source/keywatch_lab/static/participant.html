@@ -1,0 +1,12 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KEYWATCH LAB — Participant</title><link rel="stylesheet" href="/static/style.css"></head>
+<body><header><div class="brand">◈ KEYWATCH LAB</div><span class="pill">PARTICIPANT PORTAL</span></header>
+<main><section class="hero"><div><p class="eyebrow">REMOTE SUPPORT INVITATION</p><h1>You control this session.</h1><p class="muted">Review the permissions below. Nothing is shared until you approve it. You can stop the session at any time.</p></div></section>
+<section class="panel"><h2>Requested permissions</h2>
+<label class="permission"><input type="checkbox" id="screenConsent"> <span><b>Screen sharing</b><small>Share your selected screen or window using your browser's system picker.</small></span></label>
+<label class="permission"><input type="checkbox" id="controlConsent"> <span><b>Remote assistance</b><small>Allows the operator to view the shared screen. This starter does not provide whole-device input control.</small></span></label>
+<p class="notice">Your browser may not support screen sharing on every iPhone or mobile browser. No SMS or call history is read automatically.</p>
+<div class="row"><button id="approveBtn">Approve selected permissions</button><button id="shareBtn" class="secondary" disabled>Choose screen to share</button></div><div id="status" class="status">Invitation awaiting your decision.</div><video id="localVideo" autoplay muted playsinline></video><div class="row"><button id="stopBtn" class="danger">Stop and revoke session</button></div></section>
+<section class="panel"><h2>Share an export you choose</h2><p class="muted">If you have independently exported your own records, you may choose a file to send to the operator. The app cannot directly read SMS or call databases.</p>
+<input type="file" id="exportFile" accept=".csv,.txt,.vcf,.pdf,.zip"><button id="uploadBtn" class="secondary">Upload selected file</button><div id="uploadStatus" class="muted"></div></section></main>
+<script src="/static/participant.js"></script></body></html>
