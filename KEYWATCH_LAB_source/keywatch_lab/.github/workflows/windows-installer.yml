@@ -1,0 +1,44 @@
+name: Build KEYWATCH LAB Windows Installer
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "agents/windows-dotnet/**"
+      - ".github/workflows/windows-installer.yml"
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Publish Windows application
+        run: >
+          dotnet publish agents/windows-dotnet/KeywatchAgent.csproj
+          -c Release
+          -r win-x64
+          --self-contained true
+          -o agents/windows-dotnet/publish
+
+      - name: Install Inno Setup
+        run: choco install innosetup --yes --no-progress
+
+      - name: Build installer
+        shell: pwsh
+        run: |
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" `
+            "agents\windows-dotnet\installer.iss"
+
+      - name: Upload installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: KEYWATCH-LAB-Windows-Installer
+          path: agents/windows-dotnet/output/KEYWATCH-LAB-Setup.exe
