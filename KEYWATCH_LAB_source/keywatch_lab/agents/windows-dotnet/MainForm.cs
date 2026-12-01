@@ -15,6 +15,7 @@ public class MainForm : Form
     private readonly Button connect = new() { Text = "Connect", AutoSize = true, Enabled = false };
     private readonly Button disconnect = new() { Text = "Disconnect", AutoSize = true, Enabled = false };
     private readonly System.Windows.Forms.Timer timer = new() { Interval = 60000 };
+    private readonly System.Windows.Forms.Timer supportTimer = new() { Interval = 5000 };
     private readonly HttpClient http = new() { Timeout = TimeSpan.FromSeconds(20) };
 
     private readonly string configPath =
@@ -23,6 +24,8 @@ public class MainForm : Form
 
     private DeviceConfig? config;
     private bool busy;
+    private bool pollingSupport;
+    private string lastPromptedRequestId = "";
 
     public MainForm()
     {
@@ -82,6 +85,7 @@ public class MainForm : Form
         connect.Click += async (_, _) => await CheckIn();
         disconnect.Click += (_, _) => DisconnectAgent();
         timer.Tick += async (_, _) => await CheckIn();
+        supportTimer.Tick += async (_, _) => await PollSupportRequests();
 
         LoadSavedDevice();
     }
@@ -226,6 +230,7 @@ public class MainForm : Form
                 response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
             {
                 timer.Stop();
+                supportTimer.Stop();
                 status.Text = "Access denied or device revoked";
                 connect.Enabled = false;
                 disconnect.Enabled = false;
@@ -236,6 +241,7 @@ public class MainForm : Form
 
             status.Text = "Connected — " + DateTime.Now.ToString("HH:mm:ss");
             timer.Start();
+            supportTimer.Start();
             connect.Enabled = false;
             disconnect.Enabled = true;
         }
@@ -249,9 +255,101 @@ public class MainForm : Form
         }
     }
 
+    private async Task PollSupportRequests()
+    {
+        if (pollingSupport || config == null)
+            return;
+
+        pollingSupport = true;
+
+        try
+        {
+            using var request = new HttpRequestMessage(
+                HttpMethod.Get,
+                $"{config.BaseUrl}/api/devices/{config.Id}/support-requests/pending");
+
+            request.Headers.Add("X-Device-Token", GetDeviceToken());
+
+            using var response = await http.SendAsync(request);
+
+            if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized ||
+                response.StatusCode == System.Net.HttpStatusCode.Forbidden)
+            {
+                timer.Stop();
+                supportTimer.Stop();
+                status.Text = "Device access revoked or denied";
+                connect.Enabled = false;
+                disconnect.Enabled = false;
+                return;
+            }
+
+            response.EnsureSuccessStatusCode();
+
+            using var json = JsonDocument.Parse(
+                await response.Content.ReadAsStringAsync());
+
+            var root = json.RootElement;
+
+            if (!root.TryGetProperty("pending", out var pending) ||
+                !pending.GetBoolean())
+            {
+                lastPromptedRequestId = "";
+                return;
+            }
+
+            var requestId = root.GetProperty("request_id").GetString();
+
+            if (string.IsNullOrWhiteSpace(requestId) ||
+                requestId == lastPromptedRequestId)
+                return;
+
+            lastPromptedRequestId = requestId;
+
+            var answer = MessageBox.Show(
+                this,
+                "A support operator is requesting a support session with this device.\n\n" +
+                "Approving this request does not start screen sharing. " +
+                "You will still need to start sharing explicitly.\n\n" +
+                "Do you approve this support request?",
+                "KEYWATCH LAB — Support Permission",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question,
+                MessageBoxDefaultButton.Button2);
+
+            var decision = answer == DialogResult.Yes
+                ? "approved"
+                : "declined";
+
+            using var decisionResponse = await http.PostAsJsonAsync(
+                $"{config.BaseUrl}/api/devices/{config.Id}/support-requests/{requestId}/decision",
+                new { decision },
+                new System.Text.Json.JsonSerializerOptions());
+
+            if (decisionResponse.IsSuccessStatusCode)
+            {
+                status.Text = decision == "approved"
+                    ? "Support request approved — waiting for owner to start sharing"
+                    : "Support request declined";
+            }
+            else
+            {
+                status.Text = "Support request could not be submitted; check connection";
+            }
+        }
+        catch (Exception ex)
+        {
+            status.Text = "Support check error: " + ex.Message;
+        }
+        finally
+        {
+            pollingSupport = false;
+        }
+    }
+
     private void DisconnectAgent()
     {
         timer.Stop();
+        supportTimer.Stop();
         status.Text = "Disconnected by device owner";
         connect.Enabled = true;
         disconnect.Enabled = false;
